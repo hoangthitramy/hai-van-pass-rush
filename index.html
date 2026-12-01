@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hai Van Pass Rush</title>
+<!-- Poki SDK -->
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+<style>
+:root{--ink:#f2f7ff;--acc:#ffb020;--acc2:#e07800;--panel:rgba(16,34,48,.94);--ok:#22b573}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#123;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,15,25,.55);z-index:5}
+.ov.show{display:flex}
+.card{background:var(--panel);border:3px solid var(--acc);border-radius:22px;padding:22px 20px;width:100%;max-width:370px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5);max-height:100%;overflow:auto}
+h1{margin:0;font-size:34px;line-height:1.05;color:var(--acc);text-shadow:0 3px 0 #5a2c00;font-style:italic;letter-spacing:.02em}
+h2{margin:0 0 6px;color:var(--acc);font-size:26px}
+.big{font-size:46px;margin:4px 0}
+.muted{opacity:.82;font-size:14px;margin:6px 0 14px}
+.btn{display:block;width:100%;border:none;border-radius:14px;padding:13px 10px;margin-top:9px;font-weight:800;font-size:16px;cursor:pointer;color:#3a1c00;background:linear-gradient(#ffd36b,var(--acc2));box-shadow:0 4px 0 #8a4600}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a4600}
+.btn.ad{background:linear-gradient(#6ef0a2,#1f9e58);color:#fff;box-shadow:0 4px 0 #11683a}
+.btn.sec{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:none;border:2px solid rgba(255,255,255,.22)}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.chip{display:inline-block;background:rgba(0,0,0,.3);border-radius:10px;padding:5px 10px;margin:3px;font-weight:700;font-size:14px}
+.newbest{color:var(--acc);font-weight:900;animation:pop .6s ease-in-out infinite alternate}
+@keyframes pop{to{transform:scale(1.12)}}
+.bikes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0;text-align:left}
+.bike{border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:8px;cursor:pointer;background:rgba(0,0,0,.25);font-size:12px;color:var(--ink)}
+.bike.on{border-color:var(--acc);background:rgba(255,176,32,.15)}
+.bike b{font-size:14px;display:block}
+.bar{height:6px;background:rgba(255,255,255,.15);border-radius:3px;margin:3px 0}.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:4px;border:1px solid #fff}
+.topbtns{position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:6}
+.tb{border:none;border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-weight:800;padding:8px 10px;font-size:14px;cursor:pointer}
+.toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;font-weight:800;z-index:20;animation:fade 1.5s forwards;pointer-events:none;white-space:nowrap}
+@media (max-height:520px){.card{padding:12px 16px}.big{font-size:30px;margin:0}h1{font-size:26px}h2{font-size:21px;margin:0 0 2px}.muted{margin:2px 0 6px;font-size:12px}.btn{padding:9px 8px;margin-top:6px;font-size:14px}.chip{padding:3px 8px;font-size:12px}}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="topbtns"><button class="tb" id="pauseBtn" style="display:none">⏸</button><button class="tb" id="muteBtn">🔊</button><button class="tb" id="langBtn">VI</button></div>
+
+<div class="ov show" id="menu"><div class="card">
+  <div class="big">🏍️</div>
+  <h1 id="mTitle"></h1>
+  <p class="muted" id="mSub"></p>
+  <div><span class="chip" id="mBest"></span><span class="chip" id="mCoins"></span></div>
+  <button class="btn" id="playBtn"></button>
+  <button class="btn sec" id="garageBtn"></button>
+</div></div>
+<div class="ov" id="over"><div class="card" id="overCard"></div></div>
+<div class="ov" id="garage"><div class="card" id="garageCard"></div></div>
+<div class="ov" id="pause"><div class="card"><h2 id="pTitle"></h2><button class="btn" id="resumeBtn"></button><button class="btn sec" id="quitBtn"></button></div></div>
+<div class="ov" id="adOv"><div class="card"><h2 id="adT"></h2><p class="muted" id="adP"></p></div></div>
+
+<script>
+// ===================== NGÔN NGỮ =====================
+const I18N={
+ en:{title:'HAI VAN PASS RUSH',sub:'Ride the legendary mountain pass. Dodge traffic, grab fuel, go as far as you can!',
+  best:'Best: {0}',coins:'Coins: {0}',play:'▶ Ride',garage:'🏍️ Garage',again:'▶ Ride again',menu:'🏠 Menu',
+  over:'Ride over!',crashOut:'Too many crashes',fuelOut:'Out of fuel',newBest:'NEW BEST!',dist:'Distance',earned:'Coins earned: {0}',
+  revive:'📺 Continue (+1 ❤️, full tank)',x2:'📺 Double coins',garageT:'Garage',owned:'Owned',use:'Ride',close:'Close',
+  notEnough:'Not enough coins',bought:'New bike!',speed:'Speed',grip:'Handling',paused:'Paused',resume:'▶ Resume',quit:'🏠 Quit',
+  noAd:'No ad available, try again later',adT:'📺 Ad',adP:'(Simulated) {0}s',midT:'Ad',midP:'(Simulated break) {0}s',
+  help:'Drag, move the mouse or use ← → to steer',checkpoint:'Checkpoint! +fuel',close2:'Close call! +{0}',nitro:'NITRO!',
+  offroad:'Off road!',fuel:'FUEL',kmh:'km/h'},
+ vi:{title:'ĐUA ĐÈO HẢI VÂN',sub:'Vượt đèo Hải Vân huyền thoại. Né xe, nhặt xăng, chạy càng xa càng tốt!',
+  best:'Kỷ lục: {0}',coins:'Xu: {0}',play:'▶ Chạy',garage:'🏍️ Gara',again:'▶ Chạy lại',menu:'🏠 Menu',
+  over:'Hết chặng!',crashOut:'Đâm xe quá nhiều',fuelOut:'Hết xăng',newBest:'KỶ LỤC MỚI!',dist:'Quãng đường',earned:'Xu kiếm được: {0}',
+  revive:'📺 Chạy tiếp (+1 ❤️, đầy xăng)',x2:'📺 Nhân đôi xu',garageT:'Gara',owned:'Đã có',use:'Chạy',close:'Đóng',
+  notEnough:'Không đủ xu',bought:'Xe mới!',speed:'Tốc độ',grip:'Lái',paused:'Tạm dừng',resume:'▶ Tiếp tục',quit:'🏠 Thoát',
+  noAd:'Chưa có quảng cáo, thử lại sau nhé',adT:'📺 Quảng cáo',adP:'(Giả lập) còn {0}s',midT:'Quảng cáo',midP:'(Giả lập xen kẽ) {0}s',
+  help:'Kéo, rê chuột hoặc bấm ← → để lái',checkpoint:'Trạm dừng! +xăng',close2:'Suýt nữa! +{0}',nitro:'TĂNG TỐC!',
+  offroad:'Ra lề rồi!',fuel:'XĂNG',kmh:'km/h'},
+};
+// Xe: tốc độ và độ bám lái (1 = chuẩn)
+const BIKES=[
+ {id:'scooter',en:'Scooter',vi:'Xe tay ga',c:'#e84a5f',spd:1.0,grip:1.0,price:0},
+ {id:'cub',en:'Classic Cub',vi:'Xe số cổ',c:'#2a9df4',spd:1.06,grip:1.08,price:400},
+ {id:'vespa',en:'Retro Vespa',vi:'Vespa cổ',c:'#7fd1ae',spd:1.1,grip:1.15,price:1200},
+ {id:'sport',en:'Sport Bike',vi:'Xe thể thao',c:'#ffb020',spd:1.2,grip:1.12,price:3000},
+ {id:'cafe',en:'Café Racer',vi:'Café Racer',c:'#9b5de5',spd:1.28,grip:1.25,price:7000},
+ {id:'super',en:'Superbike',vi:'Siêu mô tô',c:'#111111',spd:1.4,grip:1.35,price:15000},
+];
+
+// ===================== LƯU TRỮ + SDK =====================
+const KEY='duadeo_v1';
+let P={best:0,coins:0,bike:'scooter',owned:['scooter'],lang:'en',muted:false,runs:0};
+let SDK=null,POKI=null,store=null,adPlaying=false; // SDK = CrazyGames, POKI = Poki (chỉ một trong hai)
+function load(){try{store=(SDK&&SDK.data)?SDK.data:localStorage}catch(e){store=null}
+ try{const d=JSON.parse(store.getItem(KEY));if(d)P={...P,...d}}catch(e){}
+ if(!I18N[P.lang])P.lang='en'}
+const save=()=>{try{store&&store.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const $=id=>document.getElementById(id);
+function tr(k,...a){return String((I18N[P.lang]||I18N.en)[k]).replace(/\{(\d)\}/g,(_,i)=>a[i])}
+const gpStart=()=>{try{SDK&&SDK.game.gameplayStart();POKI&&POKI.gameplayStart()}catch(e){}};
+const gpStop=()=>{try{SDK&&SDK.game.gameplayStop();POKI&&POKI.gameplayStop()}catch(e){}};
+const adStart=()=>{adPlaying=true;engineOff()};
+function sdkAd(type,ok,fail){try{SDK.ad.requestAd(type,{adStarted:()=>{adPlaying=true;engineOff()},adFinished:()=>{adPlaying=false;ok()},adError:e=>{adPlaying=false;fail(e)}})}catch(e){adPlaying=false;fail(e)}}
+function fakeAd(t0,title,body,done){let t=t0;$('adT').textContent=tr(title);$('adP').textContent=tr(body,t);$('adOv').classList.add('show');
+ const iv=setInterval(()=>{t--;$('adP').textContent=tr(body,t);if(t<=0){clearInterval(iv);$('adOv').classList.remove('show');done()}},1000)}
+function showRewardedAd(cb){
+ if(POKI)return POKI.rewardedBreak(adStart).then(ok=>{adPlaying=false;ok?cb():toast(tr('noAd'))}).catch(()=>{adPlaying=false;toast(tr('noAd'))});
+ if(SDK)return sdkAd('rewarded',cb,()=>toast(tr('noAd')));fakeAd(5,'adT','adP',cb)}
+function showInterstitial(done){
+ if(POKI)return POKI.commercialBreak(adStart).then(()=>{adPlaying=false;done()}).catch(()=>{adPlaying=false;done()});
+ if(SDK)return sdkAd('midgame',done,done);fakeAd(3,'midT','midP',done)}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1500)}
+const km=d=>(d/2500).toFixed(2)+' km';   // 2500 đơn vị = 1 km
+const bike=()=>BIKES.find(b=>b.id===P.bike)||BIKES[0];
+
+// ===================== ÂM THANH =====================
+let AC,eng=null;
+const muted=()=>{if(P.muted||adPlaying)return true;try{return !!(SDK&&SDK.game.settings&&SDK.game.settings.muteAudio)}catch(e){return false}};
+function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();return AC}catch(e){return null}}
+function tone(f,d,type='triangle',vol=.07,slide=0){if(muted())return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+ o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
+function engineOn(){if(eng||muted())return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+ o.type='sawtooth';f.type='lowpass';f.frequency.value=500;g.gain.value=0.025;o.connect(f).connect(g).connect(a.destination);o.start();eng={o,g}}
+function engineOff(){if(!eng)return;try{eng.o.stop()}catch(e){}eng=null}
+const sCoin=()=>{tone(1200,.07);setTimeout(()=>tone(1600,.07),45)};
+const sCrash=()=>{tone(160,.4,'sawtooth',.1,.4);tone(90,.5,'square',.06,.5)};
+const sPower=()=>[523,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.04),i*70));
+
+// ===================== CANVAS =====================
+const cv=$('c'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);
+const RW=()=>Math.min(W*0.68,H*0.62,480);       // bề rộng mặt đường
+const LANE=i=>[-0.375,-0.125,0.125,0.375][i]*RW(); // 0,1: chiều ngược lại · 2,3: cùng chiều
+const PY=()=>H*0.8;                               // vị trí người chơi trên màn hình
+const AMP=()=>Math.max(0,Math.min((W-RW())/2-8,RW()*0.35)); // độ uốn lượn của đèo
+// Tâm mặt đường theo toạ độ thế giới
+function roadX(wy){const a=AMP();return W/2+a*0.7*Math.sin(wy*0.0011)+a*0.3*Math.sin(wy*0.0029+1.7)}
+const sy=wy=>H-(wy-G.dist);                       // toạ độ thế giới → màn hình
+const wyAt=y=>G.dist+(H-y);
+
+// ===================== TRẠNG THÁI =====================
+let G=null,state='menu',last=0,keys={l:false,r:false};
+function newGame(){
+ const b=bike();
+ G={dist:0,v:0,px:W/2+LANE(2),tx:W/2+LANE(2),lives:3,fuel:100,coins:0,cars:[],items:[],deco:[],fx:[],
+  inv:0,nitro:0,shake:0,spawnCar:0,spawnItem:1.2,nextCp:2500,revived:false,b,t:0,off:false};
+ for(let wy=-200;wy<H+400;wy+=90)addDeco(wy);
+ state='play';hideAll();$('pauseBtn').style.display='';gpStart();engineOn();
+}
+function hideAll(){['menu','over','garage','pause'].forEach(i=>$(i).classList.remove('show'))}
+const PALETTE=['#e63946','#f1c40f','#3498db','#ecf0f1','#2ecc71','#9b59b6','#e67e22','#34495e'];
+function addCar(){
+ const d=Math.min(G.dist/60000,1);
+ const opp=Math.random()<0.42;const lane=opp?(Math.random()<.5?0:1):(Math.random()<.5?2:3);
+ const r=Math.random();const type=r<0.12?'cow':r<0.32?'truck':r<0.42?'bus':r<0.62?'bike':'car';
+ const rw=RW();const dims={car:[.13,.24],truck:[.15,.38],bus:[.15,.44],bike:[.06,.14],cow:[.1,.16]}[type];
+ const spd=type==='cow'?0:opp?-(300+Math.random()*180)*(1+d*0.5):(140+Math.random()*120)*(1+d*0.4);
+ const wy=G.dist+H+150+Math.random()*120;
+ // tránh đè lên xe khác cùng làn
+ if(G.cars.some(c=>c.lane===lane&&Math.abs(c.wy-wy)<rw*0.7))return;
+ G.cars.push({lane,wy,spd,type,w:rw*dims[0],h:rw*dims[1],col:PALETTE[Math.floor(Math.random()*PALETTE.length)],passed:false,opp});
+}
+function addItem(){
+ const r=Math.random(),lane=Math.floor(Math.random()*4),wy=G.dist+H+120;
+ if(G.cars.some(c=>c.lane===lane&&Math.abs(c.wy-wy)<RW()*0.5))return;
+ let type=r<(G.fuel<50?0.4:0.22)?'fuel':r<0.3?'nitro':'coins';
+ if(type==='coins'){for(let i=0;i<5;i++)G.items.push({type:'coin',lane,wy:wy+i*RW()*0.12})}
+ else G.items.push({type,lane,wy});
+}
+function addDeco(wy){
+ G.deco.push({wy,side:-1,kind:Math.random()<.6?'🌳':Math.random()<.5?'🌲':'🪨',off:20+Math.random()*90,s:.8+Math.random()*.6});
+ if(Math.random()<.35)G.deco.push({wy,side:1,kind:Math.random()<.5?'🌴':'⛵',off:30+Math.random()*110,s:.8+Math.random()*.5});
+}
+function fx(x,y,text,color='#fff',size=22){G.fx.push({x,y,text,color,size,life:1})}
+
+function update(dt){
+ G.t+=dt;const b=G.b,rw=RW();
+ // tốc độ: tăng dần theo quãng đường
+ const base=(380+Math.min(G.dist/40,560))*b.spd;
+ const target=base*(G.nitro>0?1.55:1)*(G.off?0.5:1);
+ G.v+=(target-G.v)*Math.min(1,dt*(G.v<target?1.2:3));
+ G.dist+=G.v*dt;
+ // lái
+ if(keys.l)G.tx-=rw*1.6*dt*b.grip;if(keys.r)G.tx+=rw*1.6*dt*b.grip;
+ const cx=roadX(wyAt(PY()));
+ G.tx=Math.max(cx-rw*0.62,Math.min(cx+rw*0.62,G.tx)); // không cho lái quá xa khỏi đường
+ G.px+=(G.tx-G.px)*Math.min(1,dt*7*b.grip);
+ G.off=Math.abs(G.px-cx)>rw*0.48;
+ // xăng
+ G.fuel-=dt*(4.2+Math.min(G.dist/40000,2));
+ if(G.fuel<=0){G.fuel=0;return gameOver('fuelOut')}
+ if(G.inv>0)G.inv-=dt;if(G.nitro>0)G.nitro-=dt;if(G.shake>0)G.shake-=dt;
+ // trạm dừng mỗi km
+ if(G.dist>=G.nextCp){G.nextCp+=2500;G.fuel=Math.min(100,G.fuel+25);G.coins+=10;sPower();fx(W/2,H*0.3,tr('checkpoint'),'#7dffb0',28)}
+ // sinh xe và vật phẩm
+ const d=Math.min(G.dist/60000,1);
+ G.spawnCar-=dt;if(G.spawnCar<=0){addCar();G.spawnCar=(0.9-d*0.55)*(0.6+Math.random()*0.8)}
+ G.spawnItem-=dt;if(G.spawnItem<=0){addItem();G.spawnItem=1.1+Math.random()*1.4}
+ while(G.deco.length&&sy(G.deco[0].wy)>H+80)G.deco.shift();
+ const lastDeco=G.deco.length?G.deco[G.deco.length-1].wy:G.dist;if(lastDeco<G.dist+H+200)addDeco(lastDeco+70+Math.random()*60);
+ // va chạm
+ const bw=rw*0.07,bh=rw*0.16,py=PY();
+ for(let i=G.cars.length-1;i>=0;i--){
+  const c=G.cars[i];c.wy+=c.spd*dt;const y=sy(c.wy),x=roadX(c.wy)+LANE(c.lane);
+  if(y>H+200||y<-600){G.cars.splice(i,1);continue}
+  const dx=Math.abs(x-G.px),dy=Math.abs(y-py);
+  if(dx<(c.w+bw)/2&&dy<(c.h+bh)/2){
+   if(G.inv>0||G.nitro>0){if(G.nitro>0){G.cars.splice(i,1);fx(x,y,'💥','#fff',40);G.coins+=5;sCoin()}continue}
+   G.cars.splice(i,1);G.lives--;G.inv=1.6;G.shake=0.4;G.v*=0.35;sCrash();try{if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate(120)}catch(e){}fx(x,y,'💥','#fff',48);
+   if(G.lives<=0)return gameOver('crashOut');continue;
+  }
+  // suýt va chạm: thưởng xu
+  if(!c.passed&&y-c.h/2>py+bh/2){c.passed=true;if(dx<(c.w+bw)/2+rw*0.06&&G.inv<=0){G.coins+=3;fx(G.px,py-bh,tr('close2',3),'#ffe066',20);sCoin()}}
+ }
+ for(let i=G.items.length-1;i>=0;i--){
+  const it=G.items[i],y=sy(it.wy),x=roadX(it.wy)+LANE(it.lane);
+  if(y>H+60){G.items.splice(i,1);continue}
+  if(Math.abs(x-G.px)<rw*0.09&&Math.abs(y-py)<bh*0.7){
+   G.items.splice(i,1);
+   if(it.type==='coin'){G.coins++;sCoin()}
+   else if(it.type==='fuel'){G.fuel=Math.min(100,G.fuel+35);sPower();fx(x,y,'+⛽','#7dffb0',26)}
+   else{G.nitro=3;sPower();fx(W/2,H*0.35,tr('nitro'),'#ffb020',34)}
+  }
+ }
+ for(let i=G.fx.length-1;i>=0;i--){const f=G.fx[i];f.life-=dt;f.y-=50*dt;if(f.life<=0)G.fx.splice(i,1)}
+ if(eng){try{eng.o.frequency.value=60+G.v*0.18;eng.g.gain.value=muted()?0:0.025}catch(e){}}
+}
+
+// ===================== VẼ =====================
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function emoji(e,x,y,s){ctx.font=`${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,x,y)}
+function drawWorld(time){
+ const rw=RW(),step=6,dist=G?G.dist:time*300;
+ const wy0=y=>dist+(H-y);
+ // núi (trái) · biển (phải): vẽ theo từng dải ngang để theo đường cong
+ for(let y=0;y<H;y+=step){
+  const wy=wy0(y),cx=roadX(wy),L=cx-rw/2,R=cx+rw/2;
+  ctx.fillStyle=(Math.floor(wy/120)%2)?'#3f8f3a':'#46993f';ctx.fillRect(0,y,L,step+1);
+  ctx.fillStyle='#8a6b3d';ctx.fillRect(L-rw*0.05,y,rw*0.05,step+1);       // vách đá
+  ctx.fillStyle='#e9d7a5';ctx.fillRect(R,y,rw*0.07,step+1);               // cát
+  const sea=(Math.floor((wy+time*40)/90)%2)?'#1e7fbf':'#2389cc';ctx.fillStyle=sea;ctx.fillRect(R+rw*0.07,y,W,step+1);
+  ctx.fillStyle='#4a4f57';ctx.fillRect(L,y,rw,step+1);                    // mặt đường
+  // vạch kẻ
+  ctx.fillStyle='#fff';ctx.fillRect(L+2,y,3,step+1);ctx.fillRect(R-5,y,3,step+1);
+  if((wy%70)<38){ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillRect(cx-rw*0.25-1.5,y,3,step+1);ctx.fillRect(cx+rw*0.25-1.5,y,3,step+1)}
+  ctx.fillStyle='#f4c430';ctx.fillRect(cx-4,y,2.5,step+1);ctx.fillRect(cx+1.5,y,2.5,step+1);
+ }
+ if(!G)return;
+ const ds=rw*0.13;
+ for(const d of G.deco){const y=sy(d.wy);if(y<-60||y>H+60)continue;const cx=roadX(d.wy);
+  const x=d.side<0?cx-rw/2-rw*0.06-d.off:cx+rw/2+rw*0.07+d.off;if(x<-40||x>W+40)continue;emoji(d.kind,x,y,ds*d.s)}
+}
+function drawVehicle(x,y,w,h,col,type,opp){
+ ctx.save();ctx.translate(x,y);if(opp)ctx.rotate(Math.PI);
+ ctx.fillStyle='rgba(0,0,0,.25)';rr(-w/2+3,-h/2+5,w,h,w*0.25);ctx.fill();
+ if(type==='cow'){ctx.restore();emoji('🐄',x,y,h*1.1);return}
+ if(type==='bike'){ctx.fillStyle='#222';rr(-w*0.2,-h/2,w*0.4,h,w*0.2);ctx.fill();ctx.fillStyle=col;rr(-w/2,-h*0.15,w,h*0.35,w*0.3);ctx.fill();
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(0,-h*0.02,w*0.36,0,Math.PI*2);ctx.fill();ctx.restore();return}
+ ctx.fillStyle=col;rr(-w/2,-h/2,w,h,w*0.22);ctx.fill();
+ ctx.fillStyle='rgba(20,30,45,.85)';                 // kính trước/sau (đầu xe hướng lên)
+ rr(-w*0.38,-h*0.32,w*0.76,h*0.16,w*0.1);ctx.fill();rr(-w*0.38,h*0.26,w*0.76,h*0.1,w*0.08);ctx.fill();
+ if(type==='truck'){ctx.fillStyle='rgba(255,255,255,.85)';rr(-w*0.46,-h*0.08,w*0.92,h*0.55,w*0.08);ctx.fill()}
+ if(type==='bus'){ctx.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<4;i++)rr(-w*0.4,-h*0.1+i*h*0.1,w*0.8,h*0.06,3),ctx.fill()}
+ ctx.fillStyle='#fff8c0';ctx.fillRect(-w*0.42,-h/2,w*0.18,h*0.04);ctx.fillRect(w*0.24,-h/2,w*0.18,h*0.04);
+ ctx.restore();
+}
+function drawPlayer(time){
+ const rw=RW(),w=rw*0.07,h=rw*0.16,x=G.px,y=PY(),b=G.b;
+ if(G.inv>0&&Math.floor(time*16)%2)return;
+ ctx.save();ctx.translate(x,y);ctx.rotate((G.tx-G.px)/rw*0.9);
+ if(G.nitro>0){ctx.fillStyle='rgba(255,160,0,.7)';ctx.beginPath();ctx.moveTo(-w*0.3,h*0.5);ctx.lineTo(0,h*(0.9+Math.random()*0.5));ctx.lineTo(w*0.3,h*0.5);ctx.fill()}
+ ctx.fillStyle='rgba(0,0,0,.3)';rr(-w/2+3,-h/2+5,w,h,w/2);ctx.fill();
+ ctx.fillStyle='#1b1b1b';rr(-w*0.22,-h/2,w*0.44,h,w*0.22);ctx.fill();               // bánh xe
+ ctx.fillStyle=b.c;rr(-w/2,-h*0.28,w,h*0.62,w*0.4);ctx.fill();                       // thân xe
+ ctx.fillStyle='#ccc';ctx.fillRect(-w*0.9,-h*0.3,w*1.8,h*0.05);                       // ghi đông
+ ctx.fillStyle='#2d2d2d';rr(-w*0.42,-h*0.02,w*0.84,h*0.3,w*0.3);ctx.fill();          // người lái
+ ctx.fillStyle='#ff3b30';ctx.beginPath();ctx.arc(0,-h*0.08,w*0.36,0,Math.PI*2);ctx.fill(); // mũ bảo hiểm
+ ctx.fillStyle='#fff';ctx.fillRect(-w*0.08,-h*0.2,w*0.16,h*0.12);
+ ctx.restore();
+}
+function drawItems(time){
+ const rw=RW();
+ for(const it of G.items){const y=sy(it.wy);if(y<-40||y>H+40)continue;const x=roadX(it.wy)+LANE(it.lane),s=rw*0.075;
+  if(it.type==='coin'){ctx.fillStyle='#ffd23f';ctx.strokeStyle='#b37400';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,s*0.42*Math.abs(Math.cos(time*4+it.wy)),s*0.42,0,0,Math.PI*2);ctx.fill();ctx.stroke()}
+  else{ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(x,y,s*0.75,0,Math.PI*2);ctx.fill();emoji(it.type==='fuel'?'⛽':'⚡',x,y,s*0.95)}}
+}
+function drawHud(){
+ const u=Math.min(W,H),fs=Math.max(15,u*0.045);
+ ctx.textBaseline='top';ctx.textAlign='left';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.65)';
+ ctx.font=`900 ${fs*1.3}px system-ui,sans-serif`;ctx.fillStyle='#fff';ctx.strokeText(km(G.dist),12,12);ctx.fillText(km(G.dist),12,12);
+ ctx.font=`800 ${fs*0.85}px system-ui,sans-serif`;const sp=Math.round(G.v/5)+' '+tr('kmh');ctx.strokeText(sp,12,12+fs*1.5);ctx.fillText(sp,12,12+fs*1.5);
+ for(let i=0;i<Math.max(0,G.lives);i++)emoji('❤️',12+fs*0.5+i*fs*1.15,12+fs*3.1,fs);
+ emoji('🪙',12+fs*0.5,12+fs*4.35,fs);
+ ctx.textBaseline='top';ctx.textAlign='left';ctx.font=`900 ${fs}px system-ui,sans-serif`;ctx.fillStyle='#ffd23f';
+ ctx.strokeText(String(G.coins),12+fs*1.3,12+fs*3.8);ctx.fillText(String(G.coins),12+fs*1.3,12+fs*3.8);
+ // thanh xăng
+ const bw=Math.min(W*0.4,220),bx=W/2-bw/2,by=H-Math.max(28,H*0.05);
+ ctx.fillStyle='rgba(0,0,0,.5)';rr(bx-4,by-4,bw+8,22,11);ctx.fill();
+ ctx.fillStyle=G.fuel<25?(Math.floor(G.t*6)%2?'#ff3b30':'#ff8a80'):'#22b573';rr(bx,by,bw*G.fuel/100,14,7);ctx.fill();
+ emoji('⛽',bx-18,by+7,20);
+ ctx.font=`800 12px system-ui,sans-serif`;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(tr('fuel'),W/2,by-1);
+ if(G.off){ctx.font=`900 ${fs}px system-ui,sans-serif`;ctx.fillStyle='#ffb020';ctx.strokeText(tr('offroad'),W/2,H*0.62);ctx.fillText(tr('offroad'),W/2,H*0.62)}
+ if(G.t<4){ctx.globalAlpha=Math.min(1,4-G.t);ctx.font=`800 ${Math.max(14,u*0.04)}px system-ui,sans-serif`;ctx.fillStyle='#fff';ctx.strokeText(tr('help'),W/2,H*0.45);ctx.fillText(tr('help'),W/2,H*0.45);ctx.globalAlpha=1}
+ for(const f of G.fx){ctx.globalAlpha=Math.max(0,f.life);ctx.font=`900 ${f.size}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y)}
+ ctx.globalAlpha=1;
+}
+function frame(ts){
+ const time=ts/1000,dt=Math.min(0.05,(ts-last)/1000||0);last=ts;
+ if(state==='play'&&!adPlaying)update(dt);
+ ctx.save();if(G&&G.shake>0)ctx.translate((Math.random()-.5)*14,(Math.random()-.5)*14);
+ drawWorld(time);
+ if(G){drawItems(time);for(const c of G.cars){const y=sy(c.wy);if(y>-200&&y<H+200)drawVehicle(roadX(c.wy)+LANE(c.lane),y,c.w,c.h,c.col,c.type,c.opp)}drawPlayer(time)}
+ ctx.restore();
+ if(G&&state!=='menu')drawHud();
+ requestAnimationFrame(frame);
+}
+
+// ===================== ĐIỀU KHIỂN =====================
+addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')keys.l=true;if(k==='ArrowRight'||k==='d'||k==='D')keys.r=true;
+ if((k==='Escape'||k==='p')&&state==='play')pauseGame();if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault()});
+addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')keys.l=false;if(k==='ArrowRight'||k==='d'||k==='D')keys.r=false});
+const steer=e=>{if(G&&state==='play')G.tx=e.clientX};
+cv.addEventListener('pointerdown',e=>{steer(e);cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)steer(e)});
+// Không để trang bên ngoài cuộn khi chơi (game nằm trong trang dài của Poki/CrazyGames)
+addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pauseGame()});
+
+// ===================== MÀN HÌNH =====================
+function pauseGame(){state='pause';gpStop();engineOff();$('pTitle').textContent=tr('paused');$('resumeBtn').textContent=tr('resume');$('quitBtn').textContent=tr('quit');$('pause').classList.add('show')}
+$('pauseBtn').onclick=()=>state==='play'&&pauseGame();
+$('resumeBtn').onclick=()=>{$('pause').classList.remove('show');state='play';gpStart();engineOn()};
+$('quitBtn').onclick=()=>{$('pause').classList.remove('show');bank();showMenu()};
+// Cộng xu (kèm thưởng theo km) và lưu kỷ lục. Trả về true nếu là kỷ lục mới.
+function bank(){if(G.banked)return G.nb;G.banked=true;G.earned=G.coins+Math.floor(G.dist/2500)*5;
+ P.coins+=G.earned;G.nb=G.dist>P.best;if(G.nb)P.best=G.dist;P.runs++;save();return G.nb}
+function gameOver(reason){
+ state='over';gpStop();engineOff();$('pauseBtn').style.display='none';
+ const nb=bank();if(nb){try{SDK&&SDK.game.happytime()}catch(e){}}
+ $('overCard').innerHTML=`<div class="big">${reason==='fuelOut'?'⛽':'💥'}</div><h2>${tr('over')}</h2><p class="muted">${tr(reason)}</p>
+  ${nb?`<div class="newbest">${tr('newBest')}</div>`:''}
+  <div class="chip">${tr('dist')}</div><div class="big" style="color:var(--acc);font-weight:900;font-size:40px">${km(G.dist)}</div>
+  <div><span class="chip">🏆 ${tr('best',km(P.best))}</span><span class="chip">🪙 ${tr('earned',G.earned)}</span></div>
+  ${G.revived?'':`<button class="btn ad" id="revBtn">${tr('revive')}</button>`}
+  ${G.earned>0?`<button class="btn ad" id="x2Btn">${tr('x2')}</button>`:''}
+  <div class="row"><button class="btn sec" id="homeBtn">${tr('menu')}</button><button class="btn" id="againBtn">${tr('again')}</button></div>`;
+ $('over').classList.add('show');
+ const rb=$('revBtn');if(rb)rb.onclick=()=>showRewardedAd(()=>{
+  // hoàn lại phần xu vừa cộng để lượt tiếp tục không bị cộng hai lần
+  P.coins-=G.earned;P.runs--;G.banked=false;save();
+  G.revived=true;G.lives=1;G.fuel=100;G.inv=2.5;G.cars=G.cars.filter(c=>sy(c.wy)<PY()-RW()*0.6);
+  state='play';hideAll();$('pauseBtn').style.display='';gpStart();engineOn()});
+ const xb=$('x2Btn');if(xb)xb.onclick=()=>showRewardedAd(()=>{P.coins+=G.earned;save();toast('+'+G.earned+' 🪙');xb.remove()});
+ $('homeBtn').onclick=()=>afterRun(showMenu);
+ $('againBtn').onclick=()=>afterRun(newGame);
+}
+// Poki tự quyết định khi nào chiếu quảng cáo, nên gọi commercialBreak mỗi lần chơi lại; CrazyGames: mỗi 2 lượt
+function afterRun(next){hideAll();if(POKI||(P.runs>=2&&P.runs%2===0))showInterstitial(next);else next()}
+function showMenu(){state='menu';G=null;engineOff();$('pauseBtn').style.display='none';hideAll();applyLang();$('menu').classList.add('show')}
+function showGarage(){
+ const L=P.lang;
+ $('garageCard').innerHTML=`<h2>${tr('garageT')}</h2><div class="chip">🪙 ${tr('coins',P.coins)}</div>
+  <div class="bikes">${BIKES.map(b=>{const own=P.owned.includes(b.id);
+   return `<button class="bike ${P.bike===b.id?'on':''}" data-id="${b.id}"><b><span class="sw" style="background:${b.c}"></span>${b[L]}</b>
+   ${tr('speed')}<div class="bar"><i style="width:${(b.spd-0.9)/0.5*100}%"></i></div>${tr('grip')}<div class="bar"><i style="width:${(b.grip-0.9)/0.45*100}%"></i></div>
+   ${own?(P.bike===b.id?'✔':tr('use')):'🪙 '+b.price}</button>`}).join('')}</div>
+  <button class="btn sec" id="closeG">${tr('close')}</button>`;
+ $('garageCard').querySelectorAll('.bike').forEach(el=>el.onclick=()=>{
+  const b=BIKES.find(x=>x.id===el.dataset.id);
+  if(!P.owned.includes(b.id)){if(P.coins<b.price)return toast(tr('notEnough'));P.coins-=b.price;P.owned.push(b.id);toast(tr('bought'));sPower()}
+  P.bike=b.id;save();showGarage()});
+ $('closeG').onclick=()=>{$('garage').classList.remove('show');$('menu').classList.add('show');applyLang()};
+ $('menu').classList.remove('show');$('garage').classList.add('show');
+}
+function applyLang(){
+ document.documentElement.lang=P.lang;document.title=P.lang==='vi'?'Đua Đèo Hải Vân':'Hai Van Pass Rush';
+ $('mTitle').textContent=tr('title');$('mSub').textContent=tr('sub');$('mBest').textContent='🏆 '+tr('best',km(P.best));$('mCoins').textContent='🪙 '+tr('coins',P.coins);
+ $('playBtn').textContent=tr('play');$('garageBtn').textContent=tr('garage');
+ $('langBtn').textContent=P.lang==='vi'?'EN':'VI';$('muteBtn').textContent=P.muted?'🔇':'🔊';
+}
+$('playBtn').onclick=()=>POKI?showInterstitial(newGame):newGame(); // Poki: mời quảng cáo trước khi vào chơi
+$('garageBtn').onclick=showGarage;
+$('langBtn').onclick=()=>{P.lang=P.lang==='vi'?'en':'vi';save();applyLang();if($('garage').classList.contains('show'))showGarage()};
+$('muteBtn').onclick=()=>{P.muted=!P.muted;save();applyLang();if(P.muted)engineOff();else if(state==='play')engineOn()};
+
+// ===================== KHỞI ĐỘNG =====================
+async function boot(){
+ if(window.PokiSDK){ // bản Poki
+  try{await window.PokiSDK.init()}catch(e){console.warn('PokiSDK init lỗi, vẫn chạy game',e)}
+  POKI=window.PokiSDK;
+ }else try{const C=window.CrazyGames&&window.CrazyGames.SDK;if(C){await C.init();if(C.environment!=='disabled')SDK=C}}
+ catch(e){console.warn('CrazyGames SDK không khởi động được → chế độ giả lập',e)}
+ load();resize();applyLang();requestAnimationFrame(frame);window.gameReady=true;
+ try{POKI&&POKI.gameLoadingFinished()}catch(e){}
+}
+boot();
+</script>
+</body>
+</html>
