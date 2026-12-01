@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Hai Van Pass Rush</title>
-<!-- Poki SDK -->
-<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
 <style>
 :root{--ink:#f2f7ff;--acc:#ffb020;--acc2:#e07800;--panel:rgba(16,34,48,.94);--ok:#22b573}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -99,6 +97,7 @@ function tr(k,...a){return String((I18N[P.lang]||I18N.en)[k]).replace(/\{(\d)\}/
 const gpStart=()=>{try{SDK&&SDK.game.gameplayStart();POKI&&POKI.gameplayStart()}catch(e){}};
 const gpStop=()=>{try{SDK&&SDK.game.gameplayStop();POKI&&POKI.gameplayStop()}catch(e){}};
 const adStart=()=>{adPlaying=true;engineOff()};
+const ADS=()=>!!(SDK||POKI); // ngoài Poki/CrazyGames (bản demo): không có quảng cáo, ẩn nút xem quảng cáo
 function sdkAd(type,ok,fail){try{SDK.ad.requestAd(type,{adStarted:()=>{adPlaying=true;engineOff()},adFinished:()=>{adPlaying=false;ok()},adError:e=>{adPlaying=false;fail(e)}})}catch(e){adPlaying=false;fail(e)}}
 function fakeAd(t0,title,body,done){let t=t0;$('adT').textContent=tr(title);$('adP').textContent=tr(body,t);$('adOv').classList.add('show');
  const iv=setInterval(()=>{t--;$('adP').textContent=tr(body,t);if(t<=0){clearInterval(iv);$('adOv').classList.remove('show');done()}},1000)}
@@ -341,8 +340,8 @@ function gameOver(reason){
   ${nb?`<div class="newbest">${tr('newBest')}</div>`:''}
   <div class="chip">${tr('dist')}</div><div class="big" style="color:var(--acc);font-weight:900;font-size:40px">${km(G.dist)}</div>
   <div><span class="chip">🏆 ${tr('best',km(P.best))}</span><span class="chip">🪙 ${tr('earned',G.earned)}</span></div>
-  ${G.revived?'':`<button class="btn ad" id="revBtn">${tr('revive')}</button>`}
-  ${G.earned>0?`<button class="btn ad" id="x2Btn">${tr('x2')}</button>`:''}
+  ${G.revived||!ADS()?'':`<button class="btn ad" id="revBtn">${tr('revive')}</button>`}
+  ${G.earned>0&&ADS()?`<button class="btn ad" id="x2Btn">${tr('x2')}</button>`:''}
   <div class="row"><button class="btn sec" id="homeBtn">${tr('menu')}</button><button class="btn" id="againBtn">${tr('again')}</button></div>`;
  $('over').classList.add('show');
  const rb=$('revBtn');if(rb)rb.onclick=()=>showRewardedAd(()=>{
@@ -355,7 +354,7 @@ function gameOver(reason){
  $('againBtn').onclick=()=>afterRun(newGame);
 }
 // Poki tự quyết định khi nào chiếu quảng cáo, nên gọi commercialBreak mỗi lần chơi lại; CrazyGames: mỗi 2 lượt
-function afterRun(next){hideAll();if(POKI||(P.runs>=2&&P.runs%2===0))showInterstitial(next);else next()}
+function afterRun(next){hideAll();if(ADS()&&(POKI||(P.runs>=2&&P.runs%2===0)))showInterstitial(next);else next()}
 function showMenu(){state='menu';G=null;engineOff();$('pauseBtn').style.display='none';hideAll();applyLang();$('menu').classList.add('show')}
 function showGarage(){
  const L=P.lang;
